@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Peter & Mira — Long Drive</title>
+<style>
+:root{--cream:#f7efe1;--ink:#222033;--red:#bf3440;--paper:#fffaf1}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111}
+body{font-family:Georgia,'Times New Roman',serif;color:var(--ink)}
+#game{position:relative;width:100%;height:100dvh;overflow:hidden;background:#d7b88a}
+canvas{width:100%;height:100%;display:block}
+.hud{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;z-index:3;pointer-events:none}
+.pill{background:#fff9efed;border:1px solid #e6d7c2;border-radius:30px;padding:7px 15px;font-size:13px;box-shadow:0 3px 12px #2c1b1740;white-space:nowrap}
+.stats{font:11px Arial,sans-serif;color:#554b4a;padding:4px 12px}
+.names{position:absolute;top:42%;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2;pointer-events:none}
+.name{font:10px Arial,sans-serif;background:#fff8ed;border-radius:20px;padding:3px 9px}
+.name:before{content:"";display:inline-block;width:6px;height:6px;background:var(--red);border-radius:50%;margin-right:4px}
+.joystick{position:absolute;left:22px;bottom:34px;width:82px;height:82px;border:1px solid #ffffff55;border-radius:50%;background:#1a171b66;z-index:4;touch-action:none}
+.knob{position:absolute;left:26px;top:26px;width:30px;height:30px;border-radius:50%;background:#eee;box-shadow:0 2px 6px #0005}
+.speech{position:absolute;left:18px;bottom:132px;max-width:245px;background:#fff8ed;border-radius:13px;padding:9px 12px;font:12px Arial,sans-serif;z-index:4;box-shadow:0 3px 12px #0003}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:#15121b35;z-index:8}
+.card{width:min(88vw,360px);background:var(--paper);border:2px solid #eadcc9;border-radius:18px;padding:22px 20px;text-align:center;box-shadow:0 15px 45px #20131366}
+.kicker{font:9px Arial,sans-serif;letter-spacing:3px;color:var(--red);margin-bottom:12px}
+.card p{font-size:17px;line-height:1.35;margin:8px 0}
+.card h1{font-size:26px;margin:8px 0 20px}
+button{border:0;border-radius:28px;padding:12px 20px;background:var(--red);color:white;font:bold 14px Georgia;box-shadow:0 5px 12px #8d263544;cursor:pointer}
+button.secondary{background:#fff8ed;color:#4b3c36;border:1px solid #eadcc9;box-shadow:none}
+.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.no{position:relative;transition:transform .12s}
+.small{font:11px Arial,sans-serif;color:#867a72;margin-top:10px}
+.hidden{display:none!important}
+.photo{width:min(72vw,260px);background:white;padding:9px 9px 36px;box-shadow:0 8px 22px #241b1b55;transform:rotate(-3deg);margin:14px auto 18px}
+.photo img{width:100%;height:auto;display:block}
+.caption{font-style:italic;font-size:16px;margin-top:-27px;position:relative}
+#sound{position:absolute;top:16px;left:16px;z-index:4;border-radius:50%;width:34px;height:34px;padding:0;background:#443d3b99}
+#toast{position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:7;background:#fff8ed;border-radius:20px;padding:8px 16px;font:12px Arial,sans-serif;display:none}
+@media(min-width:700px){#game{max-width:440px;margin:auto;height:100dvh;border-left:1px solid #333;border-right:1px solid #333}.overlay{max-width:440px;left:50%;transform:translateX(-50%)}}
+</style></head>
+<body>
+<div id="game">
+<canvas id="scene"></canvas>
+<button id="sound" aria-label="Sound">♪</button>
+<div class="hud"><div class="pill" id="task">Long drive</div><div class="pill stats"><span id="speed">56</span> mph&nbsp; | &nbsp;♥ <span id="hearts">0</span>/60</div></div>
+<div class="names"><span class="name">Peter</span><span class="name">Mira</span></div>
+<div class="speech" id="speech">Steer with this. Catch the hearts.<br>Let go and the car drives itself.</div>
+<div class="joystick" id="joy"><div class="knob" id="knob"></div></div>
+<div id="toast"></div>
+<div class="overlay" id="intro"><div class="card">
+<div class="kicker">AN INVITATION</div><p><i>Peter</i> wants to take<br>you on a long drive.</p><h1>Get in?</h1>
+<div class="actions"><button id="yes">Yes</button><button class="secondary no" id="no">No</button></div><div class="small" id="noText"></div>
+</div></div>
+<div class="overlay hidden" id="snacks"><div class="card"><div class="kicker">STOP FOR SNACKS</div><h1>Pick your snack</h1><div class="actions"><button class="secondary snack">Chips</button><button class="secondary snack">Candy</button><button class="secondary snack">A slushie</button></div></div></div>
+<div class="overlay hidden" id="billboard"><div class="card"><div class="kicker">LOOK OUT FOR THE BILLBOARD</div><h1>THIS ROAD LEADS TO YOU</h1><button id="continueBill">Back on the road</button></div></div>
+<div class="overlay hidden" id="viewpoint"><div class="card"><div class="kicker">STOP AT THE VIEWPOINT</div><h1>Best view: you.</h1><div class="photo"><img src="assets/peter-mira.jpg" alt="Peter and Mira"></div><div class="actions"><button id="keep">Keep it</button><button class="secondary" id="backRoad">Back on the road</button></div></div></div>
+<div class="overlay hidden" id="final"><div class="card"><div class="kicker">PETER</div><h1>Will you be mine?</h1><div class="actions"><button id="finalYes">Yes</button><button class="secondary no" id="notYet">Not yet</button></div><div class="small" id="finalText"></div></div></div>
+<div class="overlay hidden" id="ending"><div class="card"><div class="kicker">THE BEST VIEW</div><h1>Peter & Mira</h1><div class="photo"><img src="assets/peter-mira.jpg" alt="Peter and Mira"></div></div></div>
+</div>
+<script>
+const c=document.querySelector('canvas'),ctx=c.getContext('2d'),game=document.querySelector('#game');
+let W,H,dpr=1,phase='intro',progress=0,heartCount=0,steer=0,down=false,noCount=0,last=0,toastTimer=0;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=game.clientWidth;H=game.clientHeight;c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+function road(y,curve){let horizon=H*.34, t=(y-horizon)/(H-horizon), half= W*(.05+.47*t),cx=W/2+curve*t*t*W*.26;return [cx-half,cx+half,cx]}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ if(phase==='final'||phase==='ending'){let sky=ctx.createLinearGradient(0,0,0,H*.62);sky.addColorStop(0,'#d7a5b9');sky.addColorStop(1,'#f5c58d');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H*.52);ctx.fillStyle='#a6cbd0';ctx.fillRect(0,H*.52,W,H*.22);ctx.fillStyle='#d6b18a';ctx.fillRect(0,H*.74,W,H*.26);ctx.fillStyle='#fff0c8';ctx.beginPath();ctx.arc(W*.22,H*.45,30,0,Math.PI*2);ctx.fill();ctx.fillStyle='#8c6549';ctx.fillRect(W*.15,H*.73,W*.7,H*.025);ctx.fillStyle='#a92531';ctx.fillRect(W*.30,H*.78,W*.4,H*.12);return;}
+ let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#aebfd0');g.addColorStop(.34,'#f4d8b4');g.addColorStop(.35,'#b5a66f');g.addColorStop(1,'#89734b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // sunset sun
+ ctx.fillStyle='#fff5d7';ctx.beginPath();ctx.arc(W*.77,H*.20,Math.min(W,H)*.07,0,Math.PI*2);ctx.fill();
+ // distant hills
+ ctx.fillStyle='#b8a879';ctx.beginPath();ctx.moveTo(0,H*.35);for(let x=0;x<=W;x+=W/8)ctx.lineTo(x,H*(.29+Math.sin(x*.02+progress*.01)*.025));ctx.lineTo(W,H*.45);ctx.lineTo(0,H*.45);ctx.fill();
+ // road
+ let curve=Math.sin(progress*.008)*.65;
+ ctx.beginPath();let p=road(H*.34,curve);ctx.moveTo(p[0],H*.34);for(let y=H*.34;y<=H;y+=12){let q=road(y,curve);ctx.lineTo(q[0],y)}for(let y=H;y>=H*.34;y-=12){let q=road(y,curve);ctx.lineTo(q[1],y)}ctx.closePath();ctx.fillStyle='#332522';ctx.fill();
+ // shoulders and road lines
+ for(let side of [-1,1]){ctx.beginPath();for(let y=H*.34;y<=H;y+=12){let q=road(y,curve);ctx.lineTo(q[2]+side*(q[1]-q[0])*.5,y)}ctx.strokeStyle='#e6dfc9';ctx.lineWidth=3;ctx.stroke()}
+ for(let i=0;i<10;i++){let y=H*.38+((i*90+progress*2.8)%(H*.7));let t=(y-H*.34)/(H*.66),q=road(y,curve),ww=2+t*8;ctx.fillStyle='#dba52e';ctx.fillRect(q[2]-ww/2,y,ww,8+t*22)}
+ // roadside trees
+ for(let side of [-1,1])for(let i=0;i<9;i++){let y=H*.37+((i*76+progress*1.8)%(H*.62)),t=(y-H*.34)/(H*.66),q=road(y,curve),x=q[2]+side*(q[1]-q[0])*(.58+.13*Math.sin(i*3));let s=5+t*18;ctx.fillStyle='#5d6940';ctx.beginPath();ctx.arc(x,y,s,0,Math.PI*2);ctx.fill();ctx.fillStyle='#5c4835';ctx.fillRect(x-2,y+s*.4,4,s)}
+ // roadside hearts
+ for(let i=0;i<6;i++){let y=H*.42+((i*120+progress*3.3)%(H*.5)),t=(y-H*.34)/(H*.66),q=road(y,curve),x=q[2]+Math.sin(i*8+progress*.01)*q[0]*.16;ctx.font=`${12+t*13}px Arial`;ctx.fillStyle='#ff6b9a';ctx.fillText('♥',x,y)}
+ // car
+ let carY=H*.72+Math.sin(progress*.02)*4,carX=W/2+steer*W*.18;
+ ctx.save();ctx.translate(carX,carY);ctx.fillStyle='#a92531';ctx.beginPath();ctx.moveTo(-W*.22,8);ctx.quadraticCurveTo(-W*.24,-22,-W*.15,-31);ctx.lineTo(W*.15,-31);ctx.quadraticCurveTo(W*.24,-22,W*.22,8);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#e85b5c';ctx.fillRect(-W*.19,-26,W*.38,20);ctx.fillStyle='#553b32';ctx.fillRect(-W*.11,-25,W*.22,14);
+ ctx.fillStyle='#f4d8ae';ctx.fillRect(-W*.19,0,W*.38,4);ctx.fillStyle='#fff1bf';ctx.fillRect(-W*.2,-18,5,8);ctx.fillRect(W*.2-5,-18,5,8);
+ ctx.fillStyle='#33201e';ctx.fillRect(-W*.19,3,9,8);ctx.fillRect(W*.19-9,3,9,8);ctx.restore();
+ // characters silhouettes
+ ctx.fillStyle='#5c3328';ctx.beginPath();ctx.arc(carX-W*.055,carY-30,7,0,Math.PI*2);ctx.arc(carX+W*.055,carY-30,7,0,Math.PI*2);ctx.fill();
+}
+function loop(ts){let dt=Math.min((ts-last)/16.7||1,2);last=ts;if(phase==='drive'){progress+=dt;heartCount=Math.min(60,Math.floor(progress/10));document.querySelector('#hearts').textContent=heartCount;document.querySelector('#speed').textContent=Math.round(56+Math.sin(progress*.03)*25)}draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function show(id){document.querySelectorAll('.overlay').forEach(x=>x.classList.add('hidden'));if(id)document.querySelector('#'+id).classList.remove('hidden')}
+function toast(s){let t=document.querySelector('#toast');t.textContent=s;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',1800)}
+function start(){phase='drive';progress=0;show(null);document.querySelector('#task').textContent='Stop for snacks';document.querySelector('#speech').classList.remove('hidden');setTimeout(()=>{if(phase==='drive'){show('snacks');phase='snacks'}},9000)}
+document.querySelector('#yes').onclick=start;
+document.querySelector('#no').onclick=()=>{noCount++;let b=document.querySelector('#no');b.style.transform=`translate(${Math.random()*150-75}px,${Math.random()*100-50}px) rotate(${Math.random()*30-15}deg)`;document.querySelector('#noText').textContent='Are you sure?';if(noCount>=5){b.textContent='Yes';b.classList.remove('secondary');b.onclick=start}};
+document.querySelectorAll('.snack').forEach(b=>b.onclick=()=>{toast(b.textContent+'!');show(null);phase='drive';document.querySelector('#task').textContent='Look out for the billboard';setTimeout(()=>{if(phase==='drive'){show('billboard');phase='billboard'}},9000)});
+document.querySelector('#continueBill').onclick=()=>{show(null);phase='drive';document.querySelector('#task').textContent='Stop at the viewpoint';setTimeout(()=>{if(phase==='drive'){show('viewpoint');phase='viewpoint'}},10000)};
+document.querySelector('#keep').onclick=()=>{toast('Photo saved');show(null);phase='drive';document.querySelector('#task').textContent='Drive to the beach';setTimeout(()=>{if(phase==='drive'){show('final');phase='final'}},11000)};
+document.querySelector('#backRoad').onclick=()=>{show(null);phase='drive';document.querySelector('#task').textContent='Drive to the beach';setTimeout(()=>{if(phase==='drive'){show('final');phase='final'}},7000)};
+document.querySelector('#finalYes').onclick=()=>{show('ending');phase='ending'};
+document.querySelector('#notYet').onclick=()=>{document.querySelector('#finalText').textContent='Are you sure?';document.querySelector('#notYet').style.transform=`translate(${Math.random()*100-50}px,${Math.random()*40-20}px)`};
+const joy=document.querySelector('#joy'),knob=document.querySelector('#knob');
+function move(e){let r=joy.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,dist=Math.hypot(x,y),m=Math.min(25,dist);if(dist){knob.style.left=(r.width/2-15+x/dist*m)+'px';knob.style.top=(r.height/2-15+y/dist*m)+'px'}steer=Math.max(-1,Math.min(1,x/28))}
+joy.addEventListener('pointerdown',e=>{down=true;joy.setPointerCapture(e.pointerId);move(e)});joy.addEventListener('pointermove',e=>{if(down)move(e)});function end(){down=false;knob.style.left='26px';knob.style.top='26px';steer=0}joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
+document.querySelector('#sound').onclick=()=>toast('♪');
+</script></body></html>
